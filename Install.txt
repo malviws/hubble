@@ -1,0 +1,49 @@
+HUBBLE
+
+Shows on LinkedIn whether a person or company is already in your HubSpot,
+and adds them without creating duplicates. For Chrome and Edge, version 140
+or newer.
+
+
+INSTALL IT
+
+1. If you are on GitHub, choose "Code", then "Download ZIP". Unpack the ZIP
+   where it can stay, for example in Documents. The browser loads Hubble
+   from there.
+2. Open chrome://extensions in Chrome, or edge://extensions in Edge, and
+   switch on "Developer mode".
+3. Choose "Load unpacked" and pick the folder "extension" inside the
+   unpacked folder. Hubble's settings open.
+
+Want to look first? Click "Try it with sample data first" there. It needs
+no key and no account.
+
+
+CONNECT YOUR HUBSPOT
+
+4. In HubSpot, open Development > Keys > Service keys and create a key with
+   these six scopes:
+
+     crm.objects.contacts.read     crm.objects.contacts.write
+     crm.objects.companies.read    crm.objects.companies.write
+     crm.objects.owners.read       crm.objects.deals.read
+
+   This takes a super admin or someone with access to developer tools. If you
+   don't see the page, ask whoever manages HubSpot in your company.
+5. Paste the key into Hubble's settings, press "Connect" and choose who new
+   records belong to.
+
+Now open a person or a company on LinkedIn. The panel appears by itself.
+
+
+GOOD TO KNOW
+
+- Your keys stay in your browser. Hubble has no server.
+- LinkedIn's user agreement does not allow extensions that read its pages or
+  change how they look, and LinkedIn can restrict accounts that use them.
+  Whether to use Hubble there is your decision.
+- The privacy notes and the licence terms are in this folder too. To use
+  Hubble with your own HubSpot you need a licence. If you don't have one
+  yet, write to the address below.
+
+Questions: shabbirmalviwala@gmail.com

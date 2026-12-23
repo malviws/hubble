@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hubble</title>
+<style>
+  body { margin: 0; width: 280px; padding: 16px; color: #15181c; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { display: flex; align-items: center; gap: 9px; font-size: 16px; margin: 0 0 8px; }
+  p { margin: 0 0 14px; color: #59626b; }
+  button { font: inherit; font-weight: 600; width: 100%; padding: 8px 12px; border-radius: 7px; border: 1px solid #15181c; background: #15181c; color: #fff; cursor: pointer; }
+  button:hover { background: #2c3238; }
+  a { display: block; margin-top: 12px; color: #14508f; }
+  :is(a, button):focus-visible { outline: 3px solid #f4af1b; outline-offset: 1px; }
+</style>
+</head>
+<body>
+<h1><img src="../../icons/icon48.png" alt="" width="24" height="24">Hubble</h1>
+<p id="state"></p>
+<button id="settings" type="button">Open settings</button>
+<a href="../demo/demo.html" target="_blank">Try it with sample data</a>
+<script src="popup.js"></script>
+</body>
+</html>

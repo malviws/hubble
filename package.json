@@ -1,0 +1,13 @@
+{
+  "name": "hubble",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser extension: see if a LinkedIn person or company is already in your HubSpot, and add them without duplicates.",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "demo": "node tools/serve.js",
+    "zip": "node tools/zip.js"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Hubble",
+  "version": "1.0.0",
+  "description": "See if a LinkedIn person or company is already in your HubSpot, and add them without creating duplicates.",
+  "minimum_chrome_version": "140",
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": ["storage"],
+  "host_permissions": ["https://api.hubapi.com/*"],
+  "optional_host_permissions": ["https://api.apollo.io/*", "https://api.lusha.com/*", "https://api.anthropic.com/*"],
+  "background": { "service_worker": "src/background/service_worker.js", "type": "module" },
+  "options_ui": { "page": "src/settings/settings.html", "open_in_tab": true },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Hubble",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.linkedin.com/*"],
+      "js": ["src/content/util.js", "src/content/scrape.js", "src/content/panel.js", "src/content/main.js", "src/content/messaging.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

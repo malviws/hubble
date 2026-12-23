@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hubble settings</title>
+<link rel="icon" href="../../icons/icon48.png">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<header>
+  <img src="../../icons/icon128.png" alt="" width="44" height="44">
+  <div>
+    <h1>Set up Hubble</h1>
+    <p>Only HubSpot is needed. Your keys are stored in this browser, and Hubble talks directly to the services you connect here. There is no Hubble server.</p>
+    <p><a href="../demo/demo.html" target="_blank">Try it with sample data first</a></p>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="head"><h2>HubSpot</h2><span class="state" id="hubspot-state"></span></div>
+    <ol>
+      <li>In HubSpot, open <b>Development</b>, then <b>Keys</b>, then <b>Service keys</b>, and choose <b>Create service key</b>. This takes a super admin or someone with access to developer tools.</li>
+      <li>Give the key these scopes: <span id="scopes"></span></li>
+      <li>Paste the key here.</li>
+    </ol>
+    <form id="hubspot">
+      <label data-key="hubspotToken">HubSpot key <input type="password" autocomplete="off" spellcheck="false"></label>
+      <button class="main">Connect</button>
+    </form>
+    <p class="say" role="status" id="hubspot-say"></p>
+    <label id="owner" hidden>New records belong to <select></select></label>
+  </section>
+
+  <section>
+    <div class="head"><h2>Email and phone lookup</h2><span class="state">Optional</span></div>
+    <p>Finds a work email and phone number with your own Apollo or Lusha account. With both, Hubble asks both and merges the answers. Lookups use your credits.</p>
+    <form id="lookup">
+      <label data-key="apolloApiKey">Apollo key <input type="password" autocomplete="off" spellcheck="false"></label>
+      <label data-key="lushaApiKey">Lusha key <input type="password" autocomplete="off" spellcheck="false"></label>
+      <label class="check"><input type="checkbox" id="autoEnrich"> Look people up as soon as I open their profile, if they aren’t in HubSpot yet. This spends credits on every such profile.</label>
+      <label class="check"><input type="checkbox" id="personalEmails"> Also show private email addresses.</label>
+      <button class="main">Save</button>
+    </form>
+    <p class="say" role="status" id="lookup-say"></p>
+  </section>
+
+  <section>
+    <div class="head"><h2>Fit check</h2><span class="state">Optional</span></div>
+    <p>Claude compares each company with your description of a good customer and gives its reason in one sentence. Hubble sends the company’s name, website, industry and public description. It sends nothing about people.</p>
+    <form id="fit">
+      <label data-key="anthropicApiKey">Claude API key <input type="password" autocomplete="off" spellcheck="false"></label>
+      <label>Who is a good customer for you?
+        <textarea id="icpDescription" rows="6" placeholder="Example: We sell scheduling software to food producers with 50 to 1,000 employees in Germany, Austria and Switzerland. Companies with several production sites fit best. Restaurants, supermarkets and agencies are never customers."></textarea>
+      </label>
+      <button class="main">Save</button>
+    </form>
+    <p class="say" role="status" id="fit-say"></p>
+  </section>
+
+  <section>
+    <div class="head"><h2>LinkedIn messages</h2><span class="state" id="messages-state">Optional</span></div>
+    <p>Adds a button to an open LinkedIn conversation that copies it to the contact’s timeline in HubSpot. You see which contact it goes to before anything is saved. Turning this on adds one field to your HubSpot, “LinkedIn message ID (Hubble)”, so that no message is copied twice.</p>
+    <button id="messages">Turn on</button>
+    <p class="say" role="status" id="messages-say"></p>
+  </section>
+
+  <section>
+    <div class="head"><h2>Companies with two domains</h2><span class="state">Optional</span></div>
+    <p>If a company uses a second domain, Hubble can treat both as one. Write one pair per line, the other domain first.</p>
+    <form id="domains">
+      <label>Domain pairs <textarea id="domainAliases" rows="3" spellcheck="false" placeholder="old-name.com = new-name.com"></textarea></label>
+      <button class="main">Save</button>
+    </form>
+    <p class="say" role="status" id="domains-say"></p>
+  </section>
+
+  <section>
+    <h2>Before you use it on LinkedIn</h2>
+    <p>LinkedIn’s user agreement does not allow browser extensions that read its pages or change how they look, and LinkedIn can restrict accounts that use them. Whether to use Hubble there is your decision.</p>
+  </section>
+
+  <section>
+    <h2>Remove everything</h2>
+    <p>Deletes all keys and settings from this browser. Nothing in HubSpot changes.</p>
+    <button id="forget">Remove all keys and settings</button>
+    <p class="say" role="status" id="forget-say"></p>
+  </section>
+</main>
+<script type="module" src="settings.js"></script>
+</body>
+</html>
