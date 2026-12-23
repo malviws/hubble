@@ -340,13 +340,13 @@
       if (state.scrape.kind === 'person') body.push(person(state));
     }
     draw(el('div', { class: 'card' + (state.collapsed ? ' small' : ''), role: 'complementary', 'aria-label': 'Hubble' }, [
-      header([icon('refresh', 'Read the page again', () => h.recheck()), icon(state.collapsed ? 'plus' : 'minus', state.collapsed ? 'Open' : 'Fold', () => h.fold()), icon('close', 'Hide on this page', () => HC.removePanel())]),
+      header([icon('refresh', 'Read the page again', () => h.recheck()), icon(state.collapsed ? 'plus' : 'minus', state.collapsed ? 'Open' : 'Fold', () => h.fold()), icon('close', 'Hide on this page', () => HC.hide())]),
       ...body,
     ]));
   };
   // Shown the moment the page changes, so the last person's details never stay up.
   HC.renderLoading = function () {
-    draw(el('div', { class: 'card' }, [header([icon('close', 'Hide on this page', () => HC.removePanel())]), el('section', {}, [wait('Reading this page…')])]));
+    draw(el('div', { class: 'card' }, [header([icon('close', 'Hide on this page', () => HC.hide())]), el('section', {}, [wait('Reading this page…')])]));
   };
   HC.removePanel = function () {
     box.remove();

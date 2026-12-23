@@ -246,6 +246,13 @@
     HC.renderLoading();
     timer = setTimeout(start, HC.SAMPLE ? 0 : 600);
   }
+  // "Hide on this page". An answer that is still on its way must not bring the panel back.
+  HC.hide = function () {
+    visit++;
+    clearTimeout(timer);
+    state = null;
+    HC.removePanel();
+  };
   setInterval(follow, 400);
   window.addEventListener('popstate', follow);
   follow();

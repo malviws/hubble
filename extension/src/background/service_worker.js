@@ -16,6 +16,7 @@ const locked = local.setAccessLevel ? local.setAccessLevel({ accessLevel: 'TRUST
 const web = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(25000) });
 
 let current = null;
+let removals = 0; // goes up when everything is removed
 async function core() {
   await locked;
   const settings = await store.load(local);
@@ -49,6 +50,7 @@ const OWN_PAGES = {
 
   // Tests a HubSpot key and, if it works, saves it with the account it belongs to.
   async CONNECT_HUBSPOT({ token }) {
+    const before = removals;
     const saved = await store.load(local);
     const typed = String(token || '').trim();
     const key = typed || saved.hubspotToken;
@@ -56,7 +58,8 @@ const OWN_PAGES = {
     const account = await hs.account();
     const [owners, granted] = await Promise.all([hs.owners(), hs.scopes()]);
     // If the saved key was removed or replaced during the test, it must not come back.
-    if (!typed && (await store.load(local)).hubspotToken !== key) return null;
+    // Once everything was removed, a new key isn't saved either.
+    if (removals !== before || (!typed && (await store.load(local)).hubspotToken !== key)) return null;
     const patch = { hubspotToken: key, ...account };
     if (account.portalId !== saved.portalId) Object.assign(patch, { ownerId: '', ownerName: '' });
     const settings = await store.save(local, patch);
@@ -74,6 +77,7 @@ const OWN_PAGES = {
     return { already };
   },
   async FORGET_EVERYTHING() {
+    removals++;
     await Promise.all([local.clear(), chrome.storage.session.clear()]);
     current = null;
     return true;

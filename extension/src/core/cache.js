@@ -29,6 +29,7 @@ function memoryArea() {
     async get(k) { return k === null ? { ...data } : { [k]: data[k] }; },
     async set(o) { Object.assign(data, o); },
     async remove(keys) { for (const k of [].concat(keys)) delete data[k]; },
+    async clear() { for (const k of Object.keys(data)) delete data[k]; },
   };
 }
 

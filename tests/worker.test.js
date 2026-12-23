@@ -28,3 +28,10 @@ test('a HubSpot key removed while it is being tested does not come back', async 
   const now = await ask('GET_SETTINGS');
   assert.deepEqual([now.hubspotToken, now.portalId], ['', '']);
 });
+
+test('a new key is not saved when everything is removed while it is being tested', async () => {
+  const testing = ask('CONNECT_HUBSPOT', { token: 'test-key-5678' });
+  await ask('FORGET_EVERYTHING');
+  assert.equal(await testing, null);
+  assert.equal((await ask('GET_SETTINGS')).hubspotToken, '');
+});
