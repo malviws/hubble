@@ -82,7 +82,7 @@ test('finds an existing person by a second email address, also after "add as new
 
 test('asks when someone with a similar name works there', async () => {
   const { core, fake } = setup({ apolloApiKey: '', lushaApiKey: '' });
-  const bob = { firstName: 'Bob', lastName: 'Müller', email: 'bob@alderfinch.example' };
+  const bob = { firstName: 'Bob', lastName: 'Schönwald', email: 'bob@alderfinch.example' };
   const r = await core.add({ contact: bob, company: alder });
   assert.equal(r.needsContactDecision, true);
   assert.equal(r.candidates[0].id, '7002');
@@ -171,8 +171,8 @@ test('linking never replaces another person’s profile', async () => {
   assert.equal((await core.linkContact({ contactId: '7001', linkedinUrl: li + 'in/someone-else-sample' })).linkConflict, 'different-url');
   assert.equal((await core.linkContact({ contactId: '7002', linkedinUrl: li + 'in/nora-keller-sample' })).linkConflict, 'other-contact');
   assert.equal(fake.calls.filter((c) => c.method === 'PATCH').length, 0);
-  assert.equal((await core.linkContact({ contactId: '7002', linkedinUrl: li + 'in/bob-mueller-sample' })).linked, true);
-  assert.equal(fake.db.contacts[1].properties.hs_linkedin_url, 'https://www.linkedin.com/in/bob-mueller-sample');
+  assert.equal((await core.linkContact({ contactId: '7002', linkedinUrl: li + 'in/bob-schoenwald-sample' })).linked, true);
+  assert.equal(fake.db.contacts[1].properties.hs_linkedin_url, 'https://www.linkedin.com/in/bob-schoenwald-sample');
 });
 
 test('saving changes writes only filled fields and refuses a taken email', async () => {
@@ -180,7 +180,7 @@ test('saving changes writes only filled fields and refuses a taken email', async
   const r = await core.updateContact({ contactId: '7001', props: { jobtitle: 'COO', phone: '' } });
   assert.deepEqual(r.fields, ['jobtitle']);
   assert.equal(fake.db.contacts[0].properties.phone, '+49 30 23125 017');
-  assert.match((await core.updateContact({ contactId: '7001', props: { email: 'r.mueller@alderfinch.example' } })).error, /already has this email/);
+  assert.match((await core.updateContact({ contactId: '7001', props: { email: 'r.schoenwald@alderfinch.example' } })).error, /already has this email/);
   assert.match((await core.updateContact({ contactId: '7001', props: { email: 'nonsense' } })).error, /looks wrong/);
 });
 

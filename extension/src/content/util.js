@@ -84,10 +84,19 @@
   // A box of Hubble's own on the page that LinkedIn's scripts can't look into: its shadow
   // root is closed, a text selection can't be led into it (user-select), and the browser's
   // text search (window.find) skips an <object>. Only the caller gets the inside.
+  // A script could also draw the box on a <canvas> and read the picture. So the <object> is
+  // hidden there, and everywhere without this style sheet: the browser drops the sheet when
+  // the box is moved into another document, such as a frame on a canvas.
   HC.closedBox = function (attrs) {
     const box = HC.el('div', attrs);
-    const inside = HC.el('object', { role: 'group', style: 'display:block;user-select:none' });
-    box.attachShadow({ mode: 'closed' }).append(inside);
+    const root = box.attachShadow({ mode: 'closed' });
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('object { display: block; user-select: none; } :host-context(canvas) object { display: none; }');
+    root.adoptedStyleSheets = [sheet];
+    // Browsers tell screen readers that everything inside an <object> is switched off.
+    // aria-disabled takes that back.
+    const inside = HC.el('div', { 'aria-disabled': 'false' });
+    root.append(HC.el('object', { role: 'group', hidden: '' }, [inside]));
     return { box, inside };
   };
 

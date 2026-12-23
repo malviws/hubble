@@ -390,8 +390,8 @@ function lastNameSearchTokens(lastName) {
   return out.slice(0, 5);
 }
 
-// Common given-name nicknames → canonical, so "Bob Müller" matches a stored
-// "Robert Mueller" even with no email/LinkedIn URL/domain to lean on.
+// Common given-name nicknames → canonical, so "Bob Schönwald" matches a stored
+// "Robert Schoenwald" even with no email/LinkedIn URL/domain to lean on.
 const NICKNAMES = {
   bob: 'robert', rob: 'robert', robbie: 'robert', bert: 'robert',
   bill: 'william', billy: 'william', will: 'william', willy: 'william',

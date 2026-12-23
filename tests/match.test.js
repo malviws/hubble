@@ -20,7 +20,7 @@ test('LinkedIn addresses', () => {
 });
 test('similar names', () => {
   const score = (a, b) => M.scorePersonCandidate(a, b, '').score;
-  assert.ok(score({ firstName: 'Bob', lastName: 'Müller' }, { firstname: 'Robert', lastname: 'Mueller' }) >= M.PERSON_MATCH_THRESHOLD);
+  assert.ok(score({ firstName: 'Bob', lastName: 'Schönwald' }, { firstname: 'Robert', lastname: 'Schoenwald' }) >= M.PERSON_MATCH_THRESHOLD);
   assert.ok(score({ firstName: 'Nora', lastName: 'Keller' }, { firstname: 'Theo', lastname: 'Brandt' }) < M.PERSON_MATCH_THRESHOLD);
 });
 test('placeholder emails are not emails', () => {

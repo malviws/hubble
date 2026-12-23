@@ -8,7 +8,7 @@ You may read the code and try the sample page. To use Hubble with your own HubSp
 
 <sub>The people and companies in this picture are invented, and the LinkedIn page is recreated.</sub>
 
-- **Who is this?** Hubble compares the LinkedIn address, the work email and similar names ("Bob Müller" and "Robert Mueller"), and shows the owner and the deals, open ones first.
+- **Who is this?** Hubble compares the LinkedIn address, the work email and similar names ("Bob Schönwald" and "Robert Schoenwald"), and shows the owner and the deals, open ones first.
 - **Add without duplicates.** Before it creates anything, it searches by email, second email, LinkedIn address, website and name. If it can't be sure, it asks you.
 - **Email and phone.** Finds them with your own Apollo or Lusha account. Optional.
 - **Fit check.** Claude compares the company with your description of a good customer and gives its reason in one sentence. Optional.

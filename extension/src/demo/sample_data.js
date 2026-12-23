@@ -15,7 +15,7 @@ const companies = [
 ];
 const contacts = [
   { id: 7001, properties: { firstname: 'Nora', lastname: 'Keller', email: 'nora.keller@northharbor.example', jobtitle: 'Head of Operations', phone: '+49 30 23125 017', hs_linkedin_url: 'https://www.linkedin.com/in/nora-keller-sample', hubspot_owner_id: '501' } },
-  { id: 7002, properties: { firstname: 'Robert', lastname: 'Mueller', email: 'r.mueller@alderfinch.example', jobtitle: 'Warehouse Manager', hubspot_owner_id: '502' } },
+  { id: 7002, properties: { firstname: 'Robert', lastname: 'Schoenwald', email: 'r.schoenwald@alderfinch.example', jobtitle: 'Warehouse Manager', hubspot_owner_id: '502' } },
 ];
 const links = [[7001, 9001], [7002, 9002]];
 const deals = [
@@ -45,8 +45,8 @@ const profiles = [
     page: { kind: 'person', fullName: 'Nora Keller', firstName: 'Nora', lastName: 'Keller', jobTitle: 'Head of Operations', companyName: 'Northharbor Foods', personLinkedinUrl: li + 'in/nora-keller-sample', companyLinkedinUrl: li + 'company/northharbor-foods-sample', tagline: 'Frozen fish from three sites on the Baltic coast' } },
   { id: 'ines-carvalho', tab: 'New person', about: 'Gets chilled food from the plant to the shelf without a gap in the cold chain.', since: 'since 2024',
     page: { kind: 'person', fullName: 'Ines Carvalho', firstName: 'Ines', lastName: 'Carvalho', jobTitle: 'Supply Chain Manager', companyName: 'Alder & Finch Logistics', personLinkedinUrl: li + 'in/ines-carvalho-sample', companyLinkedinUrl: li + 'company/alder-finch-sample' } },
-  { id: 'bob-mueller', tab: 'Same person?', about: 'Warehouses, forklifts and short meetings.', since: 'since 2019',
-    page: { kind: 'person', fullName: 'Bob Müller', firstName: 'Bob', lastName: 'Müller', jobTitle: 'Head of Warehousing', companyName: 'Alder & Finch Logistics', personLinkedinUrl: li + 'in/bob-mueller-sample', companyLinkedinUrl: li + 'company/alder-finch-sample' } },
+  { id: 'bob-schoenwald', tab: 'Same person?', about: 'Warehouses, forklifts and short meetings.', since: 'since 2019',
+    page: { kind: 'person', fullName: 'Bob Schönwald', firstName: 'Bob', lastName: 'Schönwald', jobTitle: 'Head of Warehousing', companyName: 'Alder & Finch Logistics', personLinkedinUrl: li + 'in/bob-schoenwald-sample', companyLinkedinUrl: li + 'company/alder-finch-sample' } },
   { id: 'tomas-vrba', tab: 'New person and company', about: 'Third generation in the cheese business. Two dairies, one recipe book.', since: 'since 2016',
     page: { kind: 'person', fullName: 'Tomas Vrba', firstName: 'Tomas', lastName: 'Vrba', jobTitle: 'Managing Director', companyName: 'Quillstone Dairy', personLinkedinUrl: li + 'in/tomas-vrba-sample', companyLinkedinUrl: li + 'company/quillstone-dairy-sample' } },
   { id: 'lumen-larch', tab: 'Not a fit', about: 'We design packaging, shops and websites for food brands. Eleven people, two dogs.', since: '',

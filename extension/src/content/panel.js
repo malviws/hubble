@@ -15,7 +15,7 @@
       position: fixed; left: 20px; bottom: 20px; width: 348px; max-height: calc(100vh - 40px); overflow: auto;
       background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
       box-shadow: 0 10px 30px rgba(21,24,28,.16); z-index: 2147483000;
-      font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font: 13px/1.45 system-ui, sans-serif; /* no named fonts: the page could define them itself and learn which letters are shown */
     }
     .hdr { display: flex; align-items: center; gap: 8px; padding: 9px 8px 9px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
     .logo { width: 22px; height: 22px; flex: none; line-height: 0; }

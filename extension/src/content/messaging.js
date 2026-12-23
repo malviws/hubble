@@ -72,6 +72,9 @@
   // Keeps the line breaks inside a message.
   const wordsOf = (el) => String((el && (el.innerText || el.textContent)) || '').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   async function readConversation() {
+    // This takes a while, so it comes first. The rest is read in one go, and names and
+    // messages belong together even if you open another conversation in the meantime.
+    await loadFullThread();
     // Your name comes with your photo in LinkedIn's top bar, the other person's with the
     // heading of the conversation. That tells your messages from theirs.
     const photo = [...document.querySelectorAll('header img[alt], nav img[alt]')].find((i) => HC.clean(i.alt));
@@ -80,7 +83,6 @@
     const them = HC.clean(((bar && bar.querySelector('.msg-thread__link-to-profile .msg-entity-lockup__entity-title')) || {}).textContent);
     const theirId = pubIdOf(bar);
 
-    await loadFullThread();
     let sender = '';
     let senderId = '';
     let date = '';  // the last date heading
@@ -107,7 +109,6 @@
   }
 
   // ---- the small box ---------------------------------------------------------------
-  let talk = null; // the conversation as last read, between the preview and the write
   const BUTTON = 'margin:8px 6px 0 0;padding:7px 12px;font-size:13px;font-weight:600;line-height:1.2;font-family:inherit;border-radius:7px;cursor:pointer;border:1px solid ';
   const line = (text, color) => HC.el('div', { style: 'margin:4px 0;color:' + (color || '#5b636b'), text });
   const button = (label, onclick, main) => HC.el('button', { type: 'button', style: BUTTON + (main ? '#15181c;background:#15181c;color:#fff' : '#cfd4d9;background:#fff;color:#15181c'), onclick }, [label]);
@@ -115,7 +116,10 @@
     HC.el('div', { style: 'font-weight:650;color:#15181c', text: c.name || 'No name' }),
     line([c.jobtitle, c.company].filter(Boolean).join(' · ')), c.email ? line(c.email) : null, action || null,
   ]);
-  const { box, inside } = HC.closedBox({ id: BOX, style: 'position:fixed;left:20px;bottom:20px;z-index:99999;width:290px;max-height:70vh;overflow:auto;background:#fff;color:#15181c;border:1px solid #e3e6e9;border-radius:12px;box-shadow:0 10px 30px rgba(21,24,28,.16);padding:10px 14px 14px;font:13px/1.45 system-ui,-apple-system,Segoe UI,sans-serif' });
+  const { box, inside } = HC.closedBox({ id: BOX, style: 'position:fixed;left:20px;bottom:20px;z-index:99999;width:290px;max-height:70vh;overflow:auto;background:#fff;color:#15181c;border:1px solid #e3e6e9;border-radius:12px;box-shadow:0 10px 30px rgba(21,24,28,.16);padding:10px 14px 14px' });
+  // Not on the box itself: the page can restyle that, and a font of its own with one file
+  // per letter would tell it which letters are shown.
+  inside.style.font = '13px/1.45 system-ui,sans-serif';
   const body = HC.el('div');
   inside.append(HC.el('div', { style: 'display:flex;align-items:center;gap:8px;font-weight:650' }, [HC.el('span', { style: 'width:20px;height:20px;line-height:0', html: HC.LOGO_SVG }), 'Hubble']), body);
   const show = (...nodes) => body.replaceChildren(...nodes.filter(Boolean));
@@ -123,8 +127,10 @@
   const failed = (text, again) => show(line(text, '#8c1f16'), button('Try again', again || idle));
 
   async function preview() {
+    const path = location.pathname; // changes when you open another conversation; this one is then dropped
     show(line('Reading the conversation…'));
-    talk = await readConversation().catch(() => null);
+    const talk = await readConversation().catch(() => null);
+    if (location.pathname !== path) return;
     if (!talk || !talk.messages.length) return failed('No messages found. Open the conversation fully and try again.');
     if (talk.unclear) return failed('Hubble couldn’t tell your messages from theirs, so nothing was copied.');
     if (talk.group) return failed('This is a group conversation. Hubble only copies conversations with one person.');
@@ -136,24 +142,25 @@
     show(line('Checking HubSpot…'));
     let r;
     try { r = await HC.send('LOG_LINKEDIN', { payload: { preview: true, contact, messages: talk.messages } }); } catch (e) { return failed(e.message, preview); }
+    if (location.pathname !== path) return;
     if (r.error) return failed(r.error);
     const count = talk.messages.length + (talk.messages.length === 1 ? ' message' : ' messages');
     if (r.status === 'none') return show(line((who.name || 'This person') + ' isn’t in HubSpot yet. Open the profile and add them first.'), button('Check again', preview));
     if (r.status === 'candidates') {
-      return show(line('Which contact is this? ' + count + ' will be copied.'), ...r.candidates.map((c) => card(c, button('This one', () => write(c.id), true))), button('None of these', idle));
+      return show(line('Which contact is this? ' + count + ' will be copied.'), ...r.candidates.map((c) => card(c, button('This one', () => write(c.id, talk), true))), button('None of these', idle));
     }
     return show(line('Copy ' + count + ' to this contact?'), card(r.contact),
       r.duplicateContacts ? line(r.duplicateContacts.length + ' contacts share this profile. The oldest one will be used.', '#6b4a00') : null,
-      button('Copy to HubSpot', () => write(r.contact.id), true), button('Cancel', idle));
+      button('Copy to HubSpot', () => write(r.contact.id, talk), true), button('Cancel', idle));
   }
-  async function write(contactId) {
+  async function write(contactId, talk) {
     show(line('Copying…'));
     try {
       const r = await HC.send('LOG_LINKEDIN', { payload: { contact: { contactId }, selfName: talk.me, messages: talk.messages } });
       if (r.error) return failed(r.error);
       const problem = r.problems && r.problems[0];
       show(line([r.logged && r.logged + ' copied', r.skipped && r.skipped + ' already there'].filter(Boolean).join(', ') || 'Nothing copied', '#12613b'), problem ? line(problem, '#8c1f16') : null, button('Done', idle));
-    } catch (e) { failed(e.message, () => write(contactId)); }
+    } catch (e) { failed(e.message, () => write(contactId, talk)); }
   }
 
   function place() {
@@ -167,7 +174,7 @@
     if (!info.messageSync) return;
     let path = location.pathname;
     setInterval(() => {
-      if (location.pathname !== path) { path = location.pathname; box.remove(); talk = null; }
+      if (location.pathname !== path) { path = location.pathname; box.remove(); }
       place();
     }, 800);
     place();
