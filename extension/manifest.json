@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Hubble",
+  "name": "Hubble for HubSpot: check LinkedIn contacts",
+  "short_name": "Hubble",
   "version": "1.0.0",
-  "description": "See if a LinkedIn person or company is already in your HubSpot, and add them without creating duplicates.",
+  "description": "See if a LinkedIn person or company is already in your HubSpot. If not, add them after a check for duplicates.",
   "minimum_chrome_version": "140",
   "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "permissions": ["storage"],

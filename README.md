@@ -1,6 +1,6 @@
 # Hubble
 
-Hubble is a browser extension for people who sell. When you open a person or a company on LinkedIn, it tells you whether they are already in your HubSpot. If they aren't, it adds them with one click and without creating a duplicate.
+Hubble is a browser extension for people who sell. When you open a person or a company on LinkedIn, it tells you whether they are already in your HubSpot. If they aren't, you can add them from the same panel. Hubble looks for duplicates first and asks you if it finds someone similar.
 
 You may read the code and try the sample page. To use Hubble with your own HubSpot you need a licence: write to shabbirmalviwala@gmail.com.
 
@@ -8,11 +8,11 @@ You may read the code and try the sample page. To use Hubble with your own HubSp
 
 <sub>The people and companies in this picture are invented, and the LinkedIn page is recreated.</sub>
 
-- **Who is this?** Hubble compares the LinkedIn address, the work email and similar names ("Bob Schönwald" and "Robert Schoenwald"), and shows the owner and the deals, open ones first.
-- **Add without duplicates.** Before it creates anything, it searches by email, second email, LinkedIn address, website and name. If it can't be sure, it asks you.
-- **Email and phone.** Finds them with your own Apollo or Lusha account. Optional.
-- **Fit check.** Claude compares the company with your description of a good customer and gives its reason in one sentence. Optional.
-- **Messages.** Copies the open LinkedIn conversation to the contact's timeline in HubSpot when you press the button. Conversations with several people are left alone. Optional and off by default.
+- **Who is this?** Hubble compares the LinkedIn address and similar names ("Bob Schönwald" and "Robert Schoenwald"), and shows the owner and the company's deals, open ones first.
+- **Checks for duplicates.** Before it creates anything, it searches by email, second email, LinkedIn address, website and name. If it finds someone similar, it asks you.
+- **Email and phone.** Finds a work email with your own Apollo or Lusha account, and a phone number with Lusha. Numbers that Lusha marks as "do not call" are left out. Optional.
+- **Fit check.** On a company's page, Claude compares the company with your description of a good customer and gives its reason in one sentence. On a person's profile it knows only the company's name and website. Optional.
+- **Messages.** Copies the open LinkedIn conversation to the contact's timeline in HubSpot when you press the button. If several other people have written in a conversation, it is left alone. Optional and off by default.
 
 You bring your own keys. They are stored in your browser, and there is no Hubble server.
 
@@ -32,7 +32,7 @@ Without Node.js, load the extension as described below and click **Try it with s
    `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.objects.companies.read`, `crm.objects.companies.write`, `crm.objects.owners.read`, `crm.objects.deals.read`
 
    This takes a super admin or someone with access to developer tools. A key from an existing private app works too.
-5. Paste the key into Hubble's settings, press **Connect** and choose who new records belong to.
+5. Paste the key into Hubble's settings, press **Agree and connect** and choose who new records belong to.
 
 Copying LinkedIn messages needs more rights in HubSpot. If one is missing, Hubble tells you its name.
 
@@ -40,12 +40,12 @@ Copying LinkedIn messages needs more rights in HubSpot. If one is missing, Hubbl
 
 | What | Where it goes | When |
 |---|---|---|
-| Name, company and LinkedIn address on the open page | your HubSpot | when you open a LinkedIn person or company |
-| The same, to find an email and phone number | Apollo and Lusha | when you press **Find email and phone** or **Add to HubSpot**, if you saved their keys. Also without a button, as soon as you open the profile of someone who isn't in HubSpot yet, if you switched on **Look people up as soon as I open their profile** |
-| Company name, website, industry and public description, with your customer description | Claude (Anthropic) | when you open a page, if you switched the fit check on |
+| Name, company, website and LinkedIn address on the open page | your HubSpot | when you open a LinkedIn person or company |
+| The same, to find an email address and, with Lusha, a phone number | Apollo and Lusha | when you press **Find email and phone** or add someone to HubSpot, if you saved their keys. Also without a button, as soon as you open the profile of someone who isn't in HubSpot yet, if you switched on **Look people up as soon as I open their profile** |
+| Company name, website, industry, tagline and public description, with your customer description. On a person's profile only the company's name and website, with your description | Claude (Anthropic) | when you open a page, if you switched the fit check on |
 | An open LinkedIn conversation | your HubSpot | when you press the button and confirm the contact |
 
-Your keys stay in the browser's own storage. The part of Hubble that runs on LinkedIn can't read them. [PRIVACY.md](PRIVACY.md) has the details.
+Hubble reads nothing on LinkedIn until you have connected your HubSpot. Your keys are kept in the browser's own storage, and each one is sent only to the service it belongs to. The part of Hubble that runs on LinkedIn can't read them. [PRIVACY.md](PRIVACY.md) has the details.
 
 ## Before you use it on LinkedIn
 

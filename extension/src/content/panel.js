@@ -104,7 +104,7 @@
   }
 
   // How a match was made, in words.
-  const HOW = { chosen: 'Chosen by you', linked: 'Linked by you', created: 'Created just now', added: 'Added just now', contact: 'From the contact’s record', 'contact email': 'From the contact’s email', company: 'Works there' };
+  const HOW = { chosen: 'Chosen by you', linked: 'Linked by you', created: 'Created just now', added: 'Added just now', 'added a moment ago': 'Added a moment ago', contact: 'From the contact’s record', 'contact email': 'From the contact’s email', company: 'Works there' };
   const how = (basis) => HOW[basis] || 'Matched by ' + basis;
 
   // ---- company ----------------------------------------------------------------
@@ -157,7 +157,8 @@
     out.push(fitLine(state));
     if (known) out.push(dealList(m.deals));
 
-    if (!known || state.editCompany) {
+    if (known && state.editCompany && m.basis === 'contact') out.push(hint('This company is on the contact’s record. Change it in HubSpot, then press the round arrow at the top.'));
+    else if (!known || state.editCompany) {
       if (!e.companyName && state.looking === 'now') out.push(wait('Looking under Experience…'));
       else if (!e.companyName) {
         const canLook = state.scrape.kind === 'person' && !state.looking;
@@ -279,7 +280,7 @@
       const b = btn(busy ? state.add.stage : possible ? 'Someone else, add as new' : 'Add to HubSpot', () => h.add(possible ? { forceNew: true } : {}), !possible && !(findFirst && find), busy || !validEmail(e.email));
       needEmail.push(b);
       out.push(el('div', { class: 'btns' }, findFirst ? [find, b] : [b, find]));
-      if (!validEmail(e.email) && !busy) out.push(hint('An email is needed: it is how Hubble makes sure nobody is added twice.'));
+      if (!validEmail(e.email) && !busy) out.push(hint('An email is needed: Hubble uses it to check whether the person is already there.'));
     }
     out.push(...personResult(state, needEmail));
     return el('section', {}, out);
@@ -292,7 +293,7 @@
     if (a.error) return [note('bad', [a.error])];
     if (a.info) return [hint(a.info)];
     if (a.updated) return [note('good', ['Saved to HubSpot.'])];
-    if (a.alreadyExists) return [note('ask', ['Already in HubSpot (' + (a.basis === 'linked' ? 'linked now' : 'found by ' + a.basis) + '). ' + (a.created && a.created.company ? 'Only the company was new and has been created.' : 'Nothing was created.')])];
+    if (a.alreadyExists) return [note('ask', ['Already in HubSpot (' + (a.basis === 'linked' ? 'linked now' : a.basis === 'added a moment ago' ? a.basis : 'found by ' + a.basis) + '). ' + (a.created && a.created.company ? 'Only the company was new and has been created.' : 'Nothing was created.')])];
     if (a.needsCompanyDecision) {
       return [note('ask', ['HubSpot already has a company with a similar name. Which one does this person work for?']),
         ...companyChoices(state, a.candidates, 'This one', (id) => h.add({ companyId: id, skipEnrich: true, forceNew: state.forceNew })),
@@ -308,7 +309,7 @@
     if (!r) return [];
     const done = r.created.company ? 'Contact and company added to HubSpot.' : r.companyId ? 'Contact added and linked to the company.' : 'Contact added to HubSpot.';
     return [note('good', [done]),
-      !r.companyId && (r.companyInconclusive || r.companyUnverified) ? hint('The company wasn’t linked, because there was no website to identify it. Add the domain and check again.') : null,
+      !r.companyId && (r.companyInconclusive || r.companyUnverified) ? hint('The company wasn’t linked, because there was no website to identify it. You can add it to the contact in HubSpot.') : null,
       r.companyDuplicates ? hint(r.companyDuplicates.length + ' company records share this domain. You may want to merge them.') : null];
   }
 
@@ -346,7 +347,7 @@
   };
   // Shown the moment the page changes, so the last person's details never stay up.
   HC.renderLoading = function () {
-    draw(el('div', { class: 'card' }, [header([icon('close', 'Hide on this page', () => HC.hide())]), el('section', {}, [wait('Reading this page…')])]));
+    draw(el('div', { class: 'card' }, [header([icon('close', 'Hide on this page', () => HC.hide())]), el('section', {}, [wait('One moment…')])]));
   };
   HC.removePanel = function () {
     box.remove();

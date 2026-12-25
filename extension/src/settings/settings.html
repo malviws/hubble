@@ -25,9 +25,10 @@
       <li>Give the key these scopes: <span id="scopes"></span></li>
       <li>Paste the key here.</li>
     </ol>
+    <p><b>What Hubble reads and where it goes.</b> When you open a person or a company on LinkedIn, Hubble reads the name, job title, company, website, industry, tagline, description and page address, and searches your HubSpot for them right away. It saves something there only when you press a button. Apollo, Lusha and Claude get something only if you save a key for them below. A conversation is read only if you turn that on and press its button. Nothing goes to Hubble’s maker. <a href="https://www.bearlyberliner.com/hubble-privacy" target="_blank">Privacy page</a></p>
     <form id="hubspot">
       <label data-key="hubspotToken">HubSpot key <input type="password" autocomplete="off" spellcheck="false"></label>
-      <button class="main">Connect</button>
+      <button class="main">Agree and connect</button>
     </form>
     <p class="say" role="status" id="hubspot-say"></p>
     <label id="owner" hidden>New records belong to <select></select></label>
@@ -35,7 +36,7 @@
 
   <section>
     <div class="head"><h2>Email and phone lookup</h2><span class="state">Optional</span></div>
-    <p>Finds a work email and phone number with your own Apollo or Lusha account. With both, Hubble asks both and merges the answers. Lookups use your credits.</p>
+    <p>Finds a work email with your own Apollo or Lusha account, and a phone number with Lusha. They get the person’s name, company, website and LinkedIn address when you press “Find email and phone” or add someone to HubSpot. With both, Hubble asks both and merges the answers. Numbers that Lusha marks as “do not call” are left out. Lookups use your credits. For the Apollo key, select the API “api/v1/people/match”.</p>
     <form id="lookup">
       <label data-key="apolloApiKey">Apollo key <input type="password" autocomplete="off" spellcheck="false"></label>
       <label data-key="lushaApiKey">Lusha key <input type="password" autocomplete="off" spellcheck="false"></label>
@@ -48,7 +49,7 @@
 
   <section>
     <div class="head"><h2>Fit check</h2><span class="state">Optional</span></div>
-    <p>Claude compares each company with your description of a good customer and gives its reason in one sentence. Hubble sends the company’s name, website, industry and public description. It sends nothing about people.</p>
+    <p>Claude compares each company with your description of a good customer and gives its reason in one sentence. When you open a company, Claude gets its name, website, industry, tagline and public description, and your text below. When you open a person, it gets your text and only the name of their company, with its website if Hubble knows it. That is often too little for an answer, so open the company’s page for a full check. Claude gets nothing about the person whose profile you open.</p>
     <form id="fit">
       <label data-key="anthropicApiKey">Claude API key <input type="password" autocomplete="off" spellcheck="false"></label>
       <label>Who is a good customer for you?

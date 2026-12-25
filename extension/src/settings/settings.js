@@ -15,6 +15,8 @@ function say(where, text, kind) {
   $(where + '-say').textContent = text || '';
   $(where + '-say').className = 'say ' + (kind || '');
 }
+// "Connected" and "Saved" no longer hold once a key is removed.
+const quiet = () => { for (const p of document.querySelectorAll('.say')) p.textContent = ''; };
 async function run(where, button, fn) {
   button.disabled = true;
   say(where, 'One moment…');
@@ -42,6 +44,7 @@ function showKeys(s) {
     remove.onclick = async () => {
       const patch = key === 'hubspotToken' ? { hubspotToken: '', portalId: '', appHost: '', ownerId: '', ownerName: '', messageSync: false } : { [key]: '' };
       show(await send('SAVE_SETTINGS', { patch }));
+      quiet();
     };
     row.append(remove);
     box.append(row);
@@ -77,7 +80,7 @@ async function connect(token) {
   select.value = r.settings.ownerId;
   $('owner').hidden = false;
   if (r.missing && r.missing.length) throw new Error('Connected, but the key is missing: ' + r.missing.join(', ') + '. Add this in HubSpot, then connect again.');
-  return 'Connected. Choose who new records belong to, then open a LinkedIn profile.';
+  return 'Connected. Choose who new records belong to, then open a LinkedIn profile. Reload LinkedIn pages that are already open.';
 }
 $('hubspot').onsubmit = (e) => {
   e.preventDefault();
@@ -106,8 +109,9 @@ $('lookup').onsubmit = (e) => {
     await allow(keys);
     const patch = { autoEnrich: $('autoEnrich').checked, personalEmails: $('personalEmails').checked };
     for (const k of keys) if (typed(k)) patch[k] = typed(k);
-    show(await send('SAVE_SETTINGS', { patch }));
-    return 'Saved. The key is tested the first time you look someone up.';
+    const s = await send('SAVE_SETTINGS', { patch });
+    show(s);
+    return s.apolloApiKey || s.lushaApiKey ? 'Saved. The key is tested the first time you look someone up.' : 'Saved. Add an Apollo or Lusha key to switch the lookup on.';
   });
 };
 $('fit').onsubmit = (e) => {
@@ -153,6 +157,7 @@ $('forget').onclick = (e) => {
   run('forget', e.target, async () => {
     await send('FORGET_EVERYTHING');
     show(await send('GET_SETTINGS'));
+    quiet();
     return 'Removed. If you no longer use Hubble, delete the key in HubSpot too.';
   });
 };

@@ -1,8 +1,8 @@
 HUBBLE
 
-Shows on LinkedIn whether a person or company is already in your HubSpot,
-and adds them without creating duplicates. For Chrome and Edge, version 140
-or newer.
+Shows on LinkedIn whether a person or company is already in your HubSpot. If
+not, you can add them after a check for duplicates. For Chrome and Edge,
+version 140 or newer.
 
 
 INSTALL IT
@@ -30,15 +30,16 @@ CONNECT YOUR HUBSPOT
 
    This takes a super admin or someone with access to developer tools. If you
    don't see the page, ask whoever manages HubSpot in your company.
-5. Paste the key into Hubble's settings, press "Connect" and choose who new
-   records belong to.
+5. Paste the key into Hubble's settings, press "Agree and connect" and choose
+   who new records belong to.
 
 Now open a person or a company on LinkedIn. The panel appears by itself.
 
 
 GOOD TO KNOW
 
-- Your keys stay in your browser. Hubble has no server.
+- Your keys are stored in your browser, and each one is sent only to the
+  service it belongs to. Hubble has no server.
 - LinkedIn's user agreement does not allow extensions that read its pages or
   change how they look, and LinkedIn can restrict accounts that use them.
   Whether to use Hubble there is your decision.

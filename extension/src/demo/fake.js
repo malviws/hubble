@@ -100,10 +100,10 @@ function createFake(data = {}, { delay = 0, indexDelay = 0 } = {}) {
     if (!p || !p.apollo) return json({ person: null });
     return json({ person: { email: p.apollo.email || null, personal_emails: body.reveal_personal_emails ? p.apollo.personal || [] : [], phone_numbers: (p.apollo.phones || []).map((n) => ({ sanitized_number: n })), title: p.title, organization: { name: p.company, primary_domain: p.domain } } });
   }
-  function lusha(query) {
-    const p = person(query.get('firstName'), query.get('lastName'));
-    if (!p || !p.lusha) return json({ contact: { data: null } });
-    return json({ contact: { data: { emailAddresses: (p.lusha.emails || []).map((email) => ({ email })), phoneNumbers: (p.lusha.phones || []).map((number) => ({ number })), jobTitle: p.title, company: { name: p.company, domain: p.domain } } } });
+  function lusha(body) {
+    const p = person(body.contacts[0].firstName, body.contacts[0].lastName);
+    if (!p || !p.lusha) return json({ results: [{ error: { code: 'NOT_FOUND', message: 'Contact not found' } }] });
+    return json({ results: [{ emails: (p.lusha.emails || []).map((email) => ({ email })), phones: (p.lusha.phones || []).map((number) => ({ number })), jobTitle: { title: p.title }, company: { name: p.company, domain: p.domain } }] });
   }
   function claude(body) {
     const name = (body.messages[0].content.match(/^Name: (.+)$/m) || [])[1];
@@ -126,7 +126,7 @@ function createFake(data = {}, { delay = 0, indexDelay = 0 } = {}) {
     }
     if (u.host === 'api.hubapi.com') return hubspot(method, u.pathname, u.searchParams, body);
     if (u.host === 'api.apollo.io') return apollo(body);
-    if (u.host === 'api.lusha.com') return lusha(u.searchParams);
+    if (u.host === 'api.lusha.com') return lusha(body);
     if (u.host === 'api.anthropic.com') return u.pathname === '/v1/models' ? json({ data: [] }) : claude(body);
     return refuse(404, 'Unknown host ' + u.host);
   }

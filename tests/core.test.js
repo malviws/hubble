@@ -166,6 +166,40 @@ test('private email addresses stay hidden unless wanted', async () => {
   assert.ok((await setup({ personalEmails: true }).core.enrich(q)).emails.includes('ines.private@mail.example'));
 });
 
+test('Lusha: one request with everything known about the person, and only what may be used comes back', async () => {
+  // The answer has the shape of the example in Lusha's documentation.
+  const answer = {
+    requestId: '6e4b1192-9440-42c4-9a3e-793ddef6d73c', billing: { creditsCharged: 3, resultsReturned: 1 },
+    results: [{
+      id: '4389064654', firstName: 'Ines', lastName: 'Carvalho', fullName: 'Ines Carvalho',
+      jobTitle: { title: 'Supply Chain Manager', departments: ['Operations'], seniority: 'Manager' },
+      emails: [{ email: 'ines@her-own-domain.example', type: 'private', confidence: 'A' }, { email: 'ines.carvalho@alderfinch.example', type: 'work', confidence: 'A+' }],
+      phones: [{ number: '+351210000001', type: 'mobile', doNotCall: true }, { number: '+351210000002', type: 'direct', doNotCall: false }],
+      company: { id: '16303253', name: 'Alder & Finch Logistics', domain: 'www.alderfinch.example', industry: 'Logistics' },
+    }],
+  };
+  const sent = [];
+  const wrap = (f) => async (url, init) => {
+    if (!url.startsWith('https://api.lusha.com/')) return f(url, init);
+    sent.push({ url, ...init, body: JSON.parse(init.body) });
+    return new Response(JSON.stringify(answer), { status: 200 });
+  };
+  const q = { firstName: 'Ines', lastName: 'Carvalho', companyName: alder.name, domain: alder.domain, linkedinUrl: ines.linkedinUrl };
+  const r = await setup({ apolloApiKey: '' }, { wrap }).core.enrich(q);
+  assert.deepEqual([sent[0].url, sent[0].method, sent[0].headers.api_key], ['https://api.lusha.com/v3/contacts/search-and-enrich', 'POST', 'test']);
+  assert.deepEqual(sent[0].body, { contacts: [{ firstName: 'Ines', lastName: 'Carvalho', companyName: alder.name, companyDomain: alder.domain, linkedinUrl: ines.linkedinUrl }], reveal: ['emails', 'phones'] });
+  assert.deepEqual([r.emails, r.phones, r.title, r.domain], [['ines.carvalho@alderfinch.example'], ['+351210000002'], 'Supply Chain Manager', 'alderfinch.example']);
+  assert.ok((await setup({ apolloApiKey: '', personalEmails: true }, { wrap }).core.enrich(q)).emails.includes('ines@her-own-domain.example'));
+
+  // Someone Lusha doesn't know is an answer, a failure is not.
+  answer.results = [{ error: { code: 'NOT_FOUND', message: 'Contact not found' } }];
+  assert.deepEqual((({ found, errored, problems }) => [found, errored, problems.length])(await setup({ apolloApiKey: '' }, { wrap }).core.enrich(q)), [false, false, 0]);
+  answer.results = [{ error: { code: 'ENRICH_FAILED', message: 'Reveal failed' } }];
+  const failed = await setup({ apolloApiKey: '' }, { wrap }).core.enrich(q);
+  assert.equal(failed.errored, true);
+  assert.match(failed.problems[0], /Lusha could not look this person up/);
+});
+
 test('linking never replaces another person’s profile', async () => {
   const { core, fake } = setup();
   assert.equal((await core.linkContact({ contactId: '7001', linkedinUrl: li + 'in/someone-else-sample' })).linkConflict, 'different-url');
@@ -193,6 +227,12 @@ test('fit check: sends the company and never a person, and asks once per company
   assert.equal(asked.length, 1);
   assert.equal(asked[0].body.output_config.format.type, 'json_schema');
   assert.doesNotMatch(JSON.stringify(asked[0].body), /Keller/);
+  // A person's page has no text about the company. The answer from the company's own page counts there too, not the other way round.
+  assert.equal((await core.fit({ name: subject.name, domain: subject.domain })).verdict, 'ICP');
+  assert.equal(fake.calls.filter((c) => c.host === 'api.anthropic.com').length, 1);
+  await core.fit({ name: 'Lumen & Larch Studio', domain: 'lumenlarch.example' });
+  await core.fit({ name: 'Lumen & Larch Studio', domain: 'lumenlarch.example', description: 'Packaging and shops' });
+  assert.equal(fake.calls.filter((c) => c.host === 'api.anthropic.com').length, 3);
   assert.deepEqual(await setup().core.fit(subject), { off: true });
 });
 
@@ -301,4 +341,57 @@ test('shows the main company of someone with several, and linking never changes 
   await makeClient({ token: 'test', fetch: fake.fetch }).associateContactCompany('7001', '9002');
   assert.equal(fake.main.get('7001'), main);
   assert.equal((await core.match(nora, true)).company.match.name, 'Northharbor Foods');
+});
+
+test('a similar company name is a question, the same name is a match', async () => {
+  const companies = [...world.companies, { id: 9009, properties: { name: 'Stadtwerke Köln' } }];
+  const { core } = setup({}, { data: { companies } });
+  assert.equal((await core.match({ companyName: 'Stadtwerke Kiel' })).company.status, 'candidates');
+  assert.equal((await core.match({ companyName: 'Stadtwerke Koln GmbH' })).company.status, 'matched');
+  const twice = setup({}, { data: { companies: [...companies, { id: 9010, properties: { name: 'Stadtwerke Köln AG' } }] } });
+  assert.equal((await twice.core.match({ companyName: 'Stadtwerke Köln' })).company.status, 'candidates');
+});
+
+test('someone who only has the same name says nothing about the company', async () => {
+  const { core } = setup();
+  const other = { firstName: 'Nora', lastName: 'Keller', personLinkedinUrl: li + 'in/another-nora-keller-sample' };
+  for (const companyName of ['Lumen & Larch Studio', '']) {
+    const m = await core.match({ ...other, companyName });
+    assert.equal(m.contact.status, 'possible');
+    assert.equal(m.company.status, 'none');
+    assert.equal(m.company.resolvedDomain, '');
+  }
+});
+
+test('the work email names the company of a known contact, if nothing else does', async () => {
+  const links = world.links.filter(([contact]) => String(contact) !== '7001');
+  const { core } = setup({}, { data: { links } });
+  const m = await core.match({ ...nora, companyName: '', companyDomain: '' });
+  assert.deepEqual([m.company.basis, m.company.match.name], ['contact email', 'Northharbor Foods']);
+  assert.equal((await core.match({ ...nora, companyName: 'Lumen & Larch Studio', companyDomain: '' })).company.status, 'none');
+});
+
+test('a lookup that still knows the former employer does not choose the company', async () => {
+  const people = [{ first: 'Tilda', last: 'Brandt', title: 'Buyer', company: 'Northharbor Foods', domain: 'northharbor.example', apollo: { email: 'tilda.brandt@northharbor.example' } }];
+  const contact = { firstName: 'Tilda', lastName: 'Brandt', email: 'tilda@lumenlarch.example', linkedinUrl: li + 'in/tilda-brandt-sample' };
+  const { core, fake } = setup({ autoEnrich: true }, { data: { people } });
+  const seen = await core.match({ firstName: 'Tilda', lastName: 'Brandt', companyName: 'Lumen & Larch Studio', personLinkedinUrl: contact.linkedinUrl });
+  assert.equal(seen.company.status, 'none');
+  assert.deepEqual([seen.contactEnrich.primary, seen.contactEnrich.title, seen.contactEnrich.domain], ['tilda.brandt@northharbor.example', '', '']);
+  const r = await core.add({ contact, company: { name: 'Lumen & Larch Studio' } });
+  assert.deepEqual(r.created, { company: false, contact: true });
+  assert.equal(r.companyId, null);
+  assert.equal(r.companyUnverified, true);
+  assert.equal(fake.db.contacts.at(-1).properties.jobtitle, undefined);
+  // The same answer counts once the page names that company, also with a longer name, or none at all.
+  for (const name of ['Northharbor Foods Germany', '']) assert.equal((await core.enrich({ ...contact, companyName: name })).domain, 'northharbor.example');
+});
+
+test('a key without access to the lookup is not called a wrong key', async () => {
+  const { core, fake } = setup();
+  fake.fail('POST', '/people/match', 403);
+  fake.fail('POST', '/search-and-enrich', 403);
+  const r = await core.enrich({ firstName: 'Ines', lastName: 'Carvalho' });
+  assert.match(r.problems[0], /^Apollo refused the lookup\. .*people\/match/);
+  assert.match(r.problems[1], /^Lusha refused the lookup\. .*plan allows it\.$/);
 });

@@ -86,13 +86,20 @@ function createCore({ settings, hs, fetch, cache }) {
   // costs one lookup, not two. Failed lookups are not remembered.
   async function lookUp(key, c, co) {
     const hit = await people.get(key);
-    if (hit) return hit;
+    if (hit) return ofThisCompany(hit, co.name);
     const r = await enrichPerson(fetch, settings, {
       firstName: c.firstName, lastName: c.lastName, fullName: [c.firstName, c.lastName].filter(Boolean).join(' '),
       companyName: co.name, domain: M.domainOf(co.domain || co.website), linkedinUrl: c.linkedinUrl,
     });
     if (!r.errored) await people.set(key, r);
-    return r;
+    return ofThisCompany(r, co.name);
+  }
+  // A lookup can still know the former employer. Then its website and job title don't
+  // belong to the company on the page, and would file the person in the wrong place.
+  function ofThisCompany(r, name) {
+    const jobs = r.jobs.filter((j) => M.maybeSameCompany(name, j.companyName, j.domain));
+    const first = (k) => jobs.map((j) => j[k]).find(Boolean) || '';
+    return { ...r, title: first('title'), companyName: first('companyName'), domain: first('domain') };
   }
 
   // Last name first. If that finds nobody, try the first name: a surname stored as
@@ -193,8 +200,12 @@ function createCore({ settings, hs, fetch, cache }) {
         // The same name with a different domain is usually another company. Ask.
         const theirs = M.domainOf(ranked[0].domain || ranked[0].website);
         const conflict = !!(domain && theirs && theirs !== domain);
-        out.company = ranked[0].score >= M.NAME_STRONG_THRESHOLD && !conflict
-          ? { status: 'matched', basis: 'name', match: ranked[0] }
+        // Only the same name counts, apart from legal forms and accents, and only if there
+        // is one such company. Anything else is a question.
+        const wanted = M.normalizeCompanyName(ctx.companyName);
+        const same = ranked.filter((c) => c.basis !== 'name' || M.normalizeCompanyName(c.name) === wanted);
+        out.company = same.length === 1 && !conflict
+          ? { status: 'matched', basis: 'name', match: same[0] }
           : { status: 'candidates', candidates: ranked.slice(0, 5) };
       }
     }
@@ -242,15 +253,16 @@ function createCore({ settings, hs, fetch, cache }) {
       }
     }
 
-    // --- still no company: use the work email of the contact, if there is only one ---
-    if (out.company.status === 'none') {
-      const emails = [out.contact.match, ...(out.contact.candidates || [])].map((c) => c && c.email).filter(Boolean);
-      const domains = [...new Set(emails.filter((e) => !M.isFreeMail(e)).map((e) => M.domainOf(e)).filter(Boolean))];
-      if (domains.length === 1) {
-        const exact = await orElse(companiesByDomain(domains[0]), []);
+    // --- a known contact, and neither the record nor the page names a company: use the work
+    // email. Someone who only has the same name says nothing about where this person works. ---
+    if (out.company.status === 'none' && out.contact.match && !ctx.companyName && !domain) {
+      const email = out.contact.match.email;
+      const theirs = M.isFreeMail(email) ? '' : M.domainOf(email);
+      if (theirs) {
+        const exact = await orElse(companiesByDomain(theirs), []);
         if (exact.length === 1) out.company = { status: 'matched', basis: 'contact email', match: slimCompany(exact[0]) };
-        else if (exact.length > 1) out.company = { status: 'candidates', sharedDomain: domains[0], candidates: exact.map(slimCompany) };
-        out.company.resolvedDomain = domains[0];
+        else if (exact.length > 1) out.company = { status: 'candidates', sharedDomain: theirs, candidates: exact.map(slimCompany) };
+        out.company.resolvedDomain = theirs;
       }
     }
 
@@ -300,7 +312,7 @@ function createCore({ settings, hs, fetch, cache }) {
       // On a second click ("add as new") reuse the first answer. Its email still has
       // to be checked, or that click could create the duplicate.
       if (!payload.skipEnrich) looked = await lookUp(key, c, co).catch(() => null);
-      else looked = (await people.get(key)) || (c.email ? null : await lookUp(key, c, co).catch(() => null));
+      else looked = c.email && !(await people.get(key)) ? null : await lookUp(key, c, co).catch(() => null);
     }
     const emails = cleanEmails([c.email, ...((looked && looked.emails) || [])]);
     const canonical = [...new Set(emails.map((e) => M.canonicalEmail(e)).filter(Boolean))];
@@ -533,14 +545,15 @@ function createCore({ settings, hs, fetch, cache }) {
     if (!settings.anthropicApiKey || !String(settings.icpDescription || '').trim()) return { off: true };
     const s = { ...subject, name: String(subject.name || '').trim(), domain: M.domainOf(subject.domain || subject.website) };
     if (!s.name && !s.domain) return { off: true };
-    // The description is part of the key, so changing it re-checks every company. A
-    // page with an About text is worth a second look after one without.
-    const key = [hash(settings.icpDescription), s.domain || M.normalizeCompanyName(s.name), s.description ? 'about' : ''].join('|');
-    const hit = await fits.get(key);
+    // The description is part of the key, so changing it re-checks every company. The
+    // company's own page has an About text, so its answer also counts on the pages of
+    // people who work there. The other way round it is worth a second look.
+    const key = [hash(settings.icpDescription), s.domain || M.normalizeCompanyName(s.name), ''].join('|');
+    const hit = (await fits.get(key + 'about')) || (!s.description && (await fits.get(key)));
     if (hit) return hit;
     const r = await checkFit(fetch, settings, s);
     const out = { verdict: r.verdict, reason: r.reason, color: COLOR[r.verdict] || 'gray' };
-    if (!r.unsure) await fits.set(key, out);
+    if (!r.unsure) await fits.set(key + (s.description ? 'about' : ''), out);
     return out;
   }
 

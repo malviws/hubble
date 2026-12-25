@@ -252,7 +252,6 @@ function jaroWinkler(a, b) {
 }
 
 const NAME_MATCH_THRESHOLD = 0.85;
-const NAME_STRONG_THRESHOLD = 0.93;
 const PERSON_MATCH_THRESHOLD = 0.88; // full-name JW to flag "possible same person"
 
 function scoreCompanyCandidate(scraped, candidateProps) {
@@ -267,6 +266,15 @@ function scoreCompanyCandidate(scraped, candidateProps) {
   const sName = normalizeCompanyName(scraped.companyName || scraped.name);
   const cName = normalizeCompanyName(candidateProps.name);
   return { score: jaroWinkler(sName, cName), basis: 'name' };
+}
+
+// Could a lookup mean the company on the page? One word in common is enough ("RWE" and
+// "RWE Renewables"), or a website made from the name. If a name is missing, nothing speaks against it.
+function maybeSameCompany(name, otherName, otherDomain) {
+  if (!name || !otherName) return true;
+  const theirs = companyNameTokens(otherName);
+  const site = domainOf(otherDomain).replace(/[^a-z0-9]/g, '');
+  return companyNameTokens(name).some((w) => theirs.includes(w) || (w.length > 2 && site.includes(w)));
 }
 
 // Decide whether a HubSpot contact candidate is plausibly the same person.
@@ -445,6 +453,6 @@ export {
   scoreCompanyCandidate,
   scorePersonCandidate,
   NAME_MATCH_THRESHOLD,
-  NAME_STRONG_THRESHOLD,
+  maybeSameCompany,
   PERSON_MATCH_THRESHOLD,
 };

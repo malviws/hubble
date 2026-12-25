@@ -55,7 +55,9 @@
     const e = state.edits;
     if (m.company.match) {
       if (!e.companyName) e.companyName = m.company.match.name;
-      if (!e.companyDomain) e.companyDomain = m.company.match.domain;
+      // The contact's record can still name a former employer. Its website doesn't belong to the name on the page.
+      const other = m.company.basis === 'contact' && e.companyName !== m.company.match.name;
+      if (!e.companyDomain && !other) e.companyDomain = m.company.match.domain;
     }
     const c = m.contact.status === 'matched' && m.contact.match;
     if (c) {
@@ -93,11 +95,14 @@
     const e = state.edits;
     if (!state.info.fit || !(e.companyName || e.companyDomain)) return;
     const s = state.scrape;
+    // The answer stands below the company that is shown, also if the contact's record names another one than the page.
+    const c = state.match.company;
+    const who = c.basis === 'contact' ? { name: c.match.name, domain: c.match.domain || c.match.website }
+      : { name: e.companyName, domain: e.companyDomain || (c.match || {}).domain || c.resolvedDomain || '' };
     state.fit = { loading: true };
     draw();
     const r = await HC.send('ICP', { subject: {
-      name: e.companyName, domain: e.companyDomain || (state.match.company.match || {}).domain || state.match.company.resolvedDomain || '',
-      website: e.website, industry: s.industry || '', tagline: s.tagline || '', description: s.description || '',
+      ...who, website: e.website, industry: s.industry || '', tagline: s.tagline || '', description: s.description || '',
     } }).catch((err) => ({ verdict: '', reason: err.message }));
     if (mine !== visit || !state) return;
     state.fit = r;
@@ -125,6 +130,7 @@
       } else draw();
     },
     recheck() {
+      if (state.phase === 'setup' || !state.scrape.kind) { start(); return; }
       const { email, phone } = state.edits;
       const again = HC.page.read();
       if (again) state = fresh(again);
@@ -215,10 +221,23 @@
     const mine = ++visit;
     const key = HC.page.key();
     const gone = () => mine !== visit || HC.page.key() !== key;
+    // Nothing is read before the user has agreed in the settings and connected HubSpot.
+    let info = {};
+    let error = '';
+    try { info = await HC.send('PING'); } catch (e) { error = e.message; }
+    if (gone()) return;
+    if (!info.connected) {
+      last = { key, name: null };
+      state = Object.assign(fresh({}), { phase: error ? 'error' : 'setup', error });
+      draw();
+      return;
+    }
     await HC.page.ready();
     // LinkedIn changes the address before it changes the page. Wait until the name is
     // no longer the one from the page before, and give the employer a moment to appear.
     let scrape = HC.page.read();
+    // The page before was not read, so the first name found may still be its name.
+    if (last.name === null && scrape) last.name = scrape.fullName || scrape.name || '';
     for (let i = 0; i < 8; i++) {
       if (gone()) return;
       const name = scrape && (scrape.fullName || scrape.name);

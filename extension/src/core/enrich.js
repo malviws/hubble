@@ -1,6 +1,6 @@
 // enrich.js: work email and phone from Apollo and Lusha, with the user's own keys.
 //
-// Both answer in the same shape: { found, emails, phones, title, companyName, domain }.
+// Both answer in the same shape: { emails, phones, title, companyName, domain }.
 
 import { isValidEmail, isPlaceholderEmail, isFreeMail } from './match.js';
 
@@ -18,7 +18,9 @@ async function readJson(res, provider) {
   let json = null;
   try { json = JSON.parse(text); } catch (_) { /* not JSON */ }
   if (res.ok) return json;
-  if (res.status === 401 || res.status === 403) throw new Error(provider + ' did not accept the key.');
+  if (res.status === 401) throw new Error(provider + ' did not accept the key.');
+  // Not a wrong key: this key or this plan may not use the lookup.
+  if (res.status === 403) throw new Error(provider + ' refused the lookup. Check that your ' + provider + ' plan allows it' + (provider === 'Apollo' ? ' and that the key may use “api/v1/people/match”.' : '.'));
   if (res.status === 402 || res.status === 429) throw new Error(provider + ' is out of credits or over its request limit.');
   throw new Error(provider + ' answered ' + res.status + (json && (json.error || json.message) ? ': ' + str(json.error || json.message).slice(0, 160) : '.'));
 }
@@ -50,23 +52,25 @@ async function apollo(fetch, settings, q) {
 }
 
 async function lusha(fetch, settings, q) {
-  const params = new URLSearchParams();
-  if (q.firstName) params.set('firstName', q.firstName);
-  if (q.lastName) params.set('lastName', q.lastName);
-  if (q.companyName) params.set('companyName', q.companyName);
-  if (q.domain) params.set('companyDomain', q.domain);
-  if (q.linkedinUrl) params.set('linkedinUrl', q.linkedinUrl);
-  const res = await fetch('https://api.lusha.com/v2/person?' + params, { headers: { api_key: settings.lushaApiKey, Accept: 'application/json' } });
-  const json = (await readJson(res, 'Lusha')) || {};
-  const d = (json.contact && json.contact.data) || json.data || {};
-  const company = d.company || d.companyInfo || {};
-  const value = (x, ...keys) => (typeof x === 'string' ? x : keys.map((k) => x && x[k]).find(Boolean));
+  const who = {
+    firstName: q.firstName || undefined, lastName: q.lastName || undefined, companyName: q.companyName || undefined,
+    companyDomain: q.domain || undefined, linkedinUrl: q.linkedinUrl || undefined,
+  };
+  const res = await fetch('https://api.lusha.com/v3/contacts/search-and-enrich', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', api_key: settings.lushaApiKey },
+    body: JSON.stringify({ contacts: [who], reveal: ['emails', 'phones'] }),
+  });
+  const p = (((await readJson(res, 'Lusha')) || {}).results || [])[0] || {};
+  // "Not found" is an answer. A failed lookup must not pass for one.
+  if (p.error && p.error.code === 'ENRICH_FAILED') throw new Error('Lusha could not look this person up. Try again later.');
+  const company = p.company || {};
   return {
-    emails: uniq([...(d.emailAddresses || d.emails || []).map((e) => value(e, 'email')), d.email]),
-    phones: uniq((d.phoneNumbers || d.phones || []).map((x) => value(x, 'number', 'internationalNumber'))),
-    title: str(d.jobTitle || d.title),
+    emails: uniq((p.emails || []).filter((e) => e && (settings.personalEmails || e.type !== 'private')).map((e) => e.email)),
+    phones: uniq((p.phones || []).filter((x) => x && !x.doNotCall).map((x) => x.number)),
+    title: str(p.jobTitle),
     companyName: str(company.name),
-    domain: str(company.domain || company.fqdn),
+    domain: str(company.domain).replace(/^www\./, ''),
   };
 }
 
@@ -76,9 +80,9 @@ const PROVIDERS = [
 ];
 
 // Ask every provider that has a key and merge the answers: one often has the
-// phone number the other lacks.
+// phone number the other lacks. "jobs" keeps apart which title, company and website belong together.
 async function enrichPerson(fetch, settings, q) {
-  const out = { found: false, emails: [], phones: [], title: '', companyName: '', domain: '', sources: [], asked: [], problems: [] };
+  const out = { found: false, emails: [], phones: [], jobs: [], sources: [], asked: [], problems: [] };
   for (const p of PROVIDERS) {
     if (!settings[p.key]) continue;
     out.asked.push(p.name);
@@ -88,9 +92,7 @@ async function enrichPerson(fetch, settings, q) {
       if (emails.length || r.phones.length) out.sources.push(p.name);
       out.emails = uniq([...out.emails, ...emails]);
       out.phones = uniq([...out.phones, ...r.phones]);
-      out.title = out.title || r.title || '';
-      out.companyName = out.companyName || r.companyName || '';
-      out.domain = out.domain || r.domain || '';
+      out.jobs.push({ title: r.title || '', companyName: r.companyName || '', domain: r.domain || '' });
     } catch (e) {
       out.problems.push(e.message);
     }
